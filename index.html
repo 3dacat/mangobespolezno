@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clickero Bespolezno — кликер</title>
+<style>
+  :root {
+    --bg-0: #0e0a12;
+    --bg-1: #16101c;
+    --bg-2: #1f1626;
+    --bg-3: #2a1e33;
+
+    --mango-yellow: #ffd93d;
+    --mango: #ffb020;
+    --mango-orange: #ff8c1a;
+    --mango-coral: #ff6b4a;
+    --mango-pink: #ff4d6d;
+
+    --text: #fdf6e8;
+    --text-dim: #c9b8a8;
+    --text-muted: #8a7a70;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --glow-mango: 0 0 60px rgba(255, 140, 26, 0.3);
+    --glow-soft: 0 20px 60px rgba(0, 0, 0, 0.55);
+
+    --btn-a: #ffd93d;
+    --btn-b: #ff8c1a;
+    --btn-c: #ff6b4a;
+    --btn-d: #ff4d6d;
+    --btn-shadow: #7a3a12;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-0);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.65;
+    overflow-x: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 48px;
+    gap: 22px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(110px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+  .blob-1 { width: 520px; height: 520px; top: -160px; left: -140px; background: radial-gradient(circle, var(--mango-orange), transparent 70%); }
+  .blob-2 { width: 460px; height: 460px; bottom: -160px; right: -120px; background: radial-gradient(circle, var(--mango-pink), transparent 70%); opacity: 0.35; }
+  .blob-3 { width: 380px; height: 380px; top: 40%; left: 45%; background: radial-gradient(circle, var(--mango-yellow), transparent 70%); opacity: 0.18; }
+
+  /* ─── Стилизованная прокрутка (глобально) ─── */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #ff8c1a rgba(255, 176, 32, 0.08);
+  }
+  *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  *::-webkit-scrollbar-track {
+    background: rgba(255, 176, 32, 0.06);
+    border-radius: 999px;
+    margin: 6px 0;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--mango-yellow) 0%, var(--mango-orange) 45%, var(--mango-pink) 100%);
+    border-radius: 999px;
+    border: 2px solid rgba(22, 16, 28, 0.9);
+    box-shadow: 0 0 12px rgba(255, 140, 26, 0.55);
+    transition: box-shadow .2s;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #ffe89a 0%, var(--mango-orange) 45%, var(--mango-pink) 100%);
+    box-shadow: 0 0 18px rgba(255, 176, 32, 0.8);
+  }
+  *::-webkit-scrollbar-corner { background: transparent; }
+
+  /* ─── Экран согласия ─── */
+  .consent-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: rgba(8, 5, 12, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    transition: opacity .35s ease;
+  }
+  .consent-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .consent-card {
+    width: 100%;
+    max-width: 460px;
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255, 140, 26, 0.18), transparent 60%),
+      linear-gradient(160deg, rgba(42, 30, 51, 0.99), rgba(22, 16, 28, 1));
+    border: 1px solid rgba(255, 176, 32, 0.32);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.75), 0 0 60px rgba(255, 140, 26, 0.18);
+    padding: 34px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+    transform: translateY(0) scale(1);
+    transition: transform .35s cubic-bezier(.34,1.3,.64,1);
+  }
+  .consent-overlay.hidden .consent-card { transform: translateY(16px) scale(.96); }
+
+  .consent-mark {
+    width: 64px; height: 64px;
+    border-radius: 50% 50% 50% 20%;
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 55%, var(--mango-pink));
+    box-shadow: 0 0 32px rgba(255, 140, 26, 0.6);
+    display: grid;
+    place-items: center;
+    font-size: 1.8rem;
+    color: #2a1400;
+    transform: rotate(-8deg);
+    margin-bottom: 4px;
+  }
+  .consent-card h2 {
+    font-size: 1.3rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-orange) 50%, var(--mango-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .consent-card .consent-text {
+    font-size: 0.92rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+  .consent-card .consent-text b {
+    color: var(--text);
+    font-weight: 800;
+  }
+  .consent-card .consent-note {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 176, 32, 0.06);
+    border: 1px solid rgba(255, 176, 32, 0.14);
+  }
+  .consent-card .consent-standard {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 217, 61, 0.1);
+    border: 1px solid rgba(255, 217, 61, 0.35);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .consent-card .consent-standard b {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+  }
+  .consent-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .consent-btn {
+    width: 100%;
+    padding: 15px 20px;
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .3s, filter .15s, background .2s;
+  }
+  .consent-btn.primary {
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 60%, var(--mango-coral));
+    color: #2a1400;
+    box-shadow: 0 8px 24px rgba(255, 140, 26, 0.45);
+  }
+  .consent-btn.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(255, 140, 26, 0.65);
+    filter: brightness(1.06);
+  }
+  .consent-btn.primary:active { transform: translateY(2px); }
+  .consent-btn.ghost {
+    background: rgba(255, 176, 32, 0.06);
+    color: var(--text-dim);
+    border: 1px solid rgba(255, 176, 32, 0.22);
+  }
+  .consent-btn.ghost:hover {
+    background: rgba(255, 176, 32, 0.12);
+    border-color: rgba(255, 176, 32, 0.45);
+    color: var(--text);
+  }
+
+  /* ─── Шапка ─── */
+  .topbar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(31, 22, 38, 0.55);
+    border: 1px solid rgba(255, 176, 32, 0.14);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    position: relative;
+    z-index: 2;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 40px; height: 40px;
+    border-radius: 50% 50% 50% 20%;
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 55%, var(--mango-pink));
+    box-shadow: 0 0 22px rgba(255, 140, 26, 0.55);
+    display: grid;
+    place-items: center;
+    font-size: 1.1rem;
+    color: #2a1400;
+    transform: rotate(-8deg);
+    flex-shrink: 0;
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1; }
+  .brand-text .name {
+    font-size: 1.12rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: linear-gradient(100deg, var(--mango-yellow) 0%, var(--mango-orange) 45%, var(--mango-pink) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 2px 8px rgba(255, 140, 26, 0.35));
+  }
+  .brand-text .sub {
+    font-size: 0.62rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-weight: 600;
+  }
+  .coins-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 217, 61, 0.1);
+    border: 1px solid rgba(255, 217, 61, 0.3);
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+  .coins-pill .coin-ico {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange));
+    box-shadow: 0 0 10px rgba(255, 176, 32, 0.6);
+    flex-shrink: 0;
+  }
+  .coins-pill .val {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    min-width: 1.6ch;
+    text-align: right;
+  }
+
+  /* ─── Лента уровней ─── */
+  .levels-wrap {
+    width: 100%;
+    max-width: 720px;
+    position: relative;
+    overflow: hidden;
+    padding: 20px 0;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.75), rgba(22, 16, 28, 0.9));
+    border: 1px solid rgba(255, 176, 32, 0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--glow-soft);
+    z-index: 1;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
+  }
+  .levels-track {
+    display: flex;
+    gap: 12px;
+    padding: 0 24px;
+    transition: transform .45s cubic-bezier(.34,1.3,.64,1);
+    will-change: transform;
+  }
+  .level {
+    flex: 0 0 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.9), rgba(22, 16, 28, 0.95));
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 176, 32, 0.1);
+    transition: transform .3s ease, background .3s, color .3s, box-shadow .3s, opacity .3s;
+    position: relative;
+    cursor: pointer;
+  }
+  .level:hover { border-color: rgba(255, 176, 32, 0.45); color: var(--text-dim); }
+  .level.done {
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 60%, var(--mango-coral));
+    color: #2a1400;
+    border-color: transparent;
+    box-shadow: 0 0 0 1px rgba(255, 176, 32, 0.4), 0 4px 14px rgba(255, 140, 26, 0.3);
+    opacity: .85;
+    cursor: default;
+  }
+  .level.done::after { content: "✓"; position: absolute; font-size: 9px; opacity: .55; top: 3px; right: 5px; }
+  .level.current {
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 55%, var(--mango-pink));
+    color: #2a1400;
+    border-color: transparent;
+    box-shadow: 0 0 0 2px rgba(255, 217, 61, 0.5), 0 0 24px rgba(255, 140, 26, 0.55);
+    transform: scale(1.15);
+    z-index: 2;
+    opacity: 1;
+    cursor: default;
+  }
+  .level.current::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 217, 61, 0.4);
+    animation: pulse 1.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: .2; transform: scale(1); }
+    50%     { opacity: .85; transform: scale(1.06); }
+  }
+  .level.far { opacity: .4; }
+  .level.far:hover { opacity: .75; }
+
+  /* ─── Тултип уровня ─── */
+  .level-tip {
+    position: fixed;
+    z-index: 200;
+    pointer-events: none;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.96), rgba(22, 16, 28, 0.98));
+    border: 1px solid rgba(255, 176, 32, 0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55), 0 0 20px rgba(255, 140, 26, 0.15);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(.95);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .level-tip.visible { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+  .level-tip::after {
+    content: '';
+    position: absolute;
+    bottom: -6px; left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 10px; height: 10px;
+    background: rgba(22, 16, 28, 0.98);
+    border-right: 1px solid rgba(255, 176, 32, 0.35);
+    border-bottom: 1px solid rgba(255, 176, 32, 0.35);
+  }
+  .level-tip .tip-title {
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--mango);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .level-tip .tip-row { display: flex; gap: 10px; justify-content: space-between; color: var(--text-dim); }
+  .level-tip .tip-row b { color: var(--text); font-weight: 800; }
+  .level-tip .tip-row .accent {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+  }
+
+  /* ─── Прогресс ─── */
+  .progress-wrap { width: 100%; max-width: 520px; z-index: 1; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .progress-label .lvl { color: var(--text); font-weight: 800; }
+  .progress-label .lvl span {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .progress-label .pct { color: var(--mango); font-weight: 800; }
+  .progress-bar {
+    height: 16px;
+    background: rgba(22, 16, 28, 0.9);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 176, 32, 0.15);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--mango-yellow), var(--mango-orange) 55%, var(--mango-pink));
+    border-radius: 10px;
+    transition: width .12s ease-out;
+    box-shadow: 0 0 18px rgba(255, 140, 26, 0.6);
+  }
+
+  /* ─── Кнопка клика ─── */
+  .click-area { position: relative; z-index: 1; }
+  .click-btn {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    color: #2a1400;
+    background: linear-gradient(150deg, var(--btn-a) 0%, var(--btn-b) 45%, var(--btn-c) 75%, var(--btn-d) 100%);
+    box-shadow:
+      0 10px 0 var(--btn-shadow),
+      0 20px 40px rgba(255, 140, 26, 0.35),
+      inset -12px -16px 40px rgba(150, 20, 60, 0.35),
+      inset 12px 14px 40px rgba(255, 240, 180, 0.4);
+    transition: transform .06s ease, box-shadow .06s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-shadow: 0 1px 2px rgba(255, 240, 180, 0.6);
+  }
+  .click-btn:hover { filter: brightness(1.06); }
+  .click-btn:active {
+    transform: translateY(8px);
+    box-shadow:
+      0 2px 0 var(--btn-shadow),
+      0 8px 20px rgba(255, 140, 26, 0.35),
+      inset -12px -16px 40px rgba(150, 20, 60, 0.35),
+      inset 12px 14px 40px rgba(255, 240, 180, 0.4);
+  }
+  .click-btn .plus { font-size: 32px; font-weight: 900; line-height: 1; }
+  .click-btn .sub {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: .75;
+  }
+
+  .float {
+    position: absolute;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--mango-yellow);
+    pointer-events: none;
+    text-shadow: 0 2px 10px rgba(255, 140, 26, 0.8);
+    animation: floatUp .8s ease-out forwards;
+    z-index: 10;
+  }
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -70px) scale(1.4); }
+  }
+
+  /* ─── Прокачка + счётчик серии ─── */
+  .upgrade-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    max-width: 520px;
+    z-index: 1;
+  }
+  .upgrade {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.75), rgba(22, 16, 28, 0.9));
+    padding: 14px 18px;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 176, 32, 0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--glow-soft);
+    flex: 1;
+    min-width: 0;
+  }
+  .upgrade-info { flex: 1; font-size: 13px; line-height: 1.7; color: var(--text-muted); }
+  .upgrade-info .row { display: flex; justify-content: space-between; gap: 12px; }
+  .upgrade-info b { color: var(--text); font-weight: 800; }
+  .upgrade-info .cost {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+  }
+  .upgrade button {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 60%, var(--mango-coral));
+    color: #2a1400;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255, 140, 26, 0.35);
+    transition: transform .12s, box-shadow .3s, filter .15s;
+    white-space: nowrap;
+  }
+  .upgrade button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255, 140, 26, 0.55); filter: brightness(1.06); }
+  .upgrade button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 4px 14px rgba(255, 140, 26, 0.35); }
+  .upgrade button:disabled {
+    background: rgba(42, 30, 51, 0.9);
+    color: var(--text-muted);
+    box-shadow: none;
+    cursor: not-allowed;
+    border: 1px solid rgba(255, 176, 32, 0.1);
+  }
+
+  /* ─── Счётчик кликов подряд ─── */
+  .streak {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 12px 16px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.75), rgba(22, 16, 28, 0.9));
+    border: 1px solid rgba(255, 176, 32, 0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--glow-soft);
+    min-width: 120px;
+    flex-shrink: 0;
+    transition: border-color .3s, box-shadow .3s, transform .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .streak.active {
+    border-color: rgba(255, 217, 61, 0.5);
+    box-shadow: 0 0 0 1px rgba(255, 217, 61, 0.35), 0 0 24px rgba(255, 140, 26, 0.35);
+  }
+  .streak.broke { animation: streakBreak .5s ease; }
+  @keyframes streakBreak {
+    0%   { transform: scale(1); }
+    25%  { transform: scale(.94); border-color: var(--mango-pink); }
+    60%  { transform: scale(1.03); border-color: var(--mango-pink); }
+    100% { transform: scale(1); }
+  }
+  .streak .s-label {
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .streak .s-value {
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    transition: transform .15s;
+  }
+  .streak .s-value.bump { transform: scale(1.25); }
+  .streak .s-meta {
+    display: flex;
+    gap: 8px;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .streak .s-meta b { color: var(--text-dim); font-weight: 800; }
+  .streak .s-meta .mult { color: var(--mango); font-weight: 900; }
+  .streak .s-meta .mult.boosted {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ─── Панель вкладок ─── */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 520px;
+    z-index: 1;
+  }
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 176, 32, 0.22);
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.8), rgba(22, 16, 28, 0.92));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform .15s, border-color .25s, box-shadow .25s, background .25s;
+    white-space: nowrap;
+  }
+  .tab-btn .ico { font-size: 1.25rem; line-height: 1; }
+  .tab-btn:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 176, 32, 0.55);
+    box-shadow: 0 8px 24px rgba(255, 140, 26, 0.18);
+  }
+  .tab-btn:active { transform: translateY(0); }
+
+  /* ─── Модалка обзора всех уровней ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(8, 5, 12, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    width: 100%;
+    max-width: 760px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.98), rgba(22, 16, 28, 0.99));
+    border: 1px solid rgba(255, 176, 32, 0.3);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(255, 140, 26, 0.15);
+    overflow: hidden;
+    transform: translateY(20px) scale(.97);
+    transition: transform .3s cubic-bezier(.34,1.3,.64,1);
+  }
+  .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(255, 176, 32, 0.15);
+  }
+  .modal-head h2 {
+    font-size: 1.15rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-orange) 50%, var(--mango-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .modal-head .close {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 176, 32, 0.3);
+    background: rgba(255, 176, 32, 0.08);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background .2s, transform .2s;
+    flex-shrink: 0;
+  }
+  .modal-head .close:hover { background: var(--mango-coral); color: #2a1400; transform: rotate(90deg); }
+
+  .modal-summary {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    border-bottom: 1px solid rgba(255, 176, 32, 0.1);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .modal-summary b {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 900;
+  }
+
+  .levels-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    padding: 18px 24px 24px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  /* Локальная стилизация прокрутки в модалке (WebKit) */
+  .levels-grid::-webkit-scrollbar {
+    width: 14px;
+  }
+  .levels-grid::-webkit-scrollbar-track {
+    background: rgba(255, 176, 32, 0.06);
+    border-radius: 999px;
+    margin: 8px 4px;
+    border: 1px solid rgba(255, 176, 32, 0.08);
+  }
+  .levels-grid::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--mango-yellow) 0%, var(--mango-orange) 45%, var(--mango-pink) 100%);
+    border-radius: 999px;
+    border: 2px solid rgba(22, 16, 28, 0.9);
+    box-shadow: 0 0 14px rgba(255, 140, 26, 0.6), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .levels-grid::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #ffe89a 0%, var(--mango-orange) 45%, var(--mango-pink) 100%);
+    box-shadow: 0 0 22px rgba(255, 176, 32, 0.9), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .levels-grid::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(180deg, var(--mango-pink) 0%, var(--mango-coral) 55%, var(--mango-yellow) 100%);
+  }
+  /* Firefox — локально */
+  .levels-grid {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mango-orange) rgba(255, 176, 32, 0.08);
+  }
+
+  .lg-card {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(42, 30, 51, 0.9), rgba(22, 16, 28, 0.95));
+    border: 1px solid rgba(255, 176, 32, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: transform .2s, border-color .2s;
+  }
+  .lg-card:hover { transform: translateY(-2px); border-color: rgba(255, 176, 32, 0.4); }
+  .lg-card.done { border-color: rgba(55, 214, 122, 0.4); }
+  .lg-card.done .lg-num { color: #37d67a; }
+  .lg-card.current {
+    border-color: var(--mango-yellow);
+    box-shadow: 0 0 0 1px var(--mango-yellow), 0 0 20px rgba(255, 217, 61, 0.3);
+    background: linear-gradient(160deg, rgba(255, 140, 26, 0.15), rgba(22, 16, 28, 0.95));
+  }
+  .lg-num {
+    font-size: 0.85rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--mango);
+  }
+  .lg-card.done .lg-num::after { content: " ✓"; }
+  .lg-card.current .lg-num::after { content: " · сейчас"; color: var(--text-muted); font-size: .65rem; letter-spacing: 0; }
+  .lg-row { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); }
+  .lg-row b { color: var(--text); font-weight: 800; }
+  .lg-row .acc {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+  }
+
+  /* ─── Вкладка Манго Клик ─── */
+  .mango-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(8, 5, 12, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .mango-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .mango-panel {
+    width: 100%;
+    max-width: 420px;
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255, 140, 26, 0.15), transparent 60%),
+      linear-gradient(160deg, rgba(42, 30, 51, 0.98), rgba(22, 16, 28, 0.99));
+    border: 1px solid rgba(255, 176, 32, 0.3);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(255, 140, 26, 0.15);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transform: translateY(20px) scale(.97);
+    transition: transform .3s cubic-bezier(.34,1.3,.64,1);
+  }
+  .mango-overlay.open .mango-panel { transform: translateY(0) scale(1); }
+
+  .particles-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .mango-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    border-bottom: 1px solid rgba(255, 176, 32, 0.15);
+    position: relative;
+    z-index: 2;
+  }
+  .mango-head h2 {
+    font-size: 1.1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-orange) 50%, var(--mango-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .mango-head .close {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 176, 32, 0.3);
+    background: rgba(255, 176, 32, 0.08);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background .2s, transform .2s;
+    flex-shrink: 0;
+  }
+  .mango-head .close:hover { background: var(--mango-coral); color: #2a1400; transform: rotate(90deg); }
+
+  .mango-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 28px 22px 26px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .vibe-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(255, 217, 61, 0.1);
+    border: 1px solid rgba(255, 217, 61, 0.35);
+    font-weight: 900;
+    font-size: 1.05rem;
+  }
+  .vibe-pill .v-ico { font-size: 1.1rem; }
+  .vibe-pill .v-val {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .mango-orb {
+    width: 190px;
+    height: 200px;
+    border-radius: 52% 48% 48% 52% / 60% 60% 40% 40%;
+    background: linear-gradient(150deg, var(--mango-yellow) 0%, var(--mango-orange) 45%, var(--mango-coral) 75%, var(--mango-pink) 100%);
+    box-shadow:
+      0 0 80px rgba(255, 140, 26, 0.55),
+      inset -16px -22px 50px rgba(150, 20, 60, 0.35),
+      inset 16px 20px 50px rgba(255, 240, 180, 0.45);
+    position: relative;
+    cursor: pointer;
+    animation: floatOrb 3.2s ease-in-out infinite;
+    transition: transform .08s ease;
+    filter: drop-shadow(0 10px 30px rgba(255, 140, 26, 0.35));
+  }
+  .mango-orb:active { transform: scale(.94); }
+  .mango-orb::before {
+    content: '';
+    position: absolute;
+    top: 16%; left: 20%;
+    width: 70px; height: 55px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.55), transparent 70%);
+    filter: blur(5px);
+    pointer-events: none;
+  }
+  @keyframes floatOrb {
+    0%,100% { transform: translateY(0) rotate(-2deg) scale(1); }
+    50%     { transform: translateY(-14px) rotate(3deg) scale(1.04); }
+  }
+
+  .mango-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .mango-hint b {
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-coral));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+  }
+
+  .buy-color-btn {
+    width: 100%;
+    padding: 15px 20px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--mango-yellow), var(--mango-orange) 60%, var(--mango-coral));
+    color: #2a1400;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255, 140, 26, 0.4);
+    transition: transform .12s, box-shadow .3s, filter .15s, opacity .2s;
+  }
+  .buy-color-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(255, 140, 26, 0.6);
+    filter: brightness(1.06);
+  }
+  .buy-color-btn:active:not(:disabled) { transform: translateY(2px); }
+  .buy-color-btn:disabled {
+    background: rgba(42, 30, 51, 0.9);
+    color: var(--text-muted);
+    box-shadow: none;
+    cursor: not-allowed;
+    border: 1px solid rgba(255, 176, 32, 0.1);
+  }
+  .buy-color-btn .price-tag { display: inline-block; margin-left: 6px; opacity: .8; }
+
+  /* ─── Футер ─── */
+  .footer {
+    width: 100%;
+    max-width: 720px;
+    text-align: center;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 176, 32, 0.12);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    z-index: 1;
+  }
+  .footer .footer-brand {
+    display: inline-block;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: linear-gradient(100deg, var(--mango-yellow), var(--mango-orange) 50%, var(--mango-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .footer .footer-sub {
+    font-size: 0.68rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: .7;
+  }
+
+  /* ─── Адаптив ─── */
+  @media (max-width: 560px) {
+    body { padding: 18px 12px 36px; gap: 18px; }
+    .topbar { padding: 8px 14px; }
+    .brand-mark { width: 34px; height: 34px; font-size: 0.95rem; }
+    .brand-text .name { font-size: 0.9rem; }
+    .brand-text .sub { font-size: 0.52rem; letter-spacing: 2px; }
+    .coins-pill { padding: 5px 10px; font-size: 0.85rem; }
+    .levels-wrap { padding: 16px 0; }
+    .levels-track { padding: 0 16px; gap: 10px; }
+    .level { flex-basis: 44px; height: 44px; font-size: 12px; border-radius: 12px; }
+    .click-btn { width: 160px; height: 160px; }
+    .click-btn .plus { font-size: 26px; }
+    .upgrade-row { flex-direction: column; }
+    .upgrade { width: 100%; padding: 14px; gap: 12px; }
+    .streak { width: 100%; flex-direction: row; gap: 12px; padding: 10px 16px; }
+    .streak .s-value { font-size: 1.35rem; }
+    .tabs { max-width: 420px; }
+    .tab-btn { font-size: 0.8rem; padding: 12px 10px; }
+    .mango-orb { width: 150px; height: 160px; }
+    .levels-grid { grid-template-columns: repeat(2, 1fr); padding: 14px 16px 20px; }
+    .consent-card { padding: 26px 20px 22px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ===== Экран согласия на локальное сохранение (стандарт H27) ===== -->
+  <div class="consent-overlay" id="consentOverlay">
+    <div class="consent-card">
+      <div class="consent-mark">🥭</div>
+      <h2>Локальное сохранение</h2>
+      <span class="consent-standard">Стандарт <b>H27</b></span>
+      <p class="consent-text">
+        Эта игра может сохранять ваш прогресс <b>только в вашем браузере</b>
+        по стандарту <b>H27</b>. Данные никуда не отправляются.
+      </p>
+      <p class="consent-note">
+        Сохраняется <b>только достигнутый уровень</b>. Если согласитесь —
+        при следующем открытии игра продолжится с этого уровня. Если откажетесь —
+        прогресс сбросится при перезагрузке.
+      </p>
+      <div class="consent-actions">
+        <button class="consent-btn primary" id="consentYes">Сохранять уровень</button>
+        <button class="consent-btn ghost" id="consentNo">Играть без сохранения</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">🥭</div>
+      <div class="brand-text">
+        <span class="name">Clickero Bespolezno</span>
+        <span class="sub">clicker · 150 уровней</span>
+      </div>
+    </div>
+    <div class="coins-pill">
+      <span class="coin-ico"></span>
+      <span class="val" id="coinsVal">0</span>
+    </div>
+  </header>
+
+  <div class="levels-wrap" id="levelsWrap">
+    <div class="levels-track" id="levelsTrack"></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span class="lvl">Уровень <span id="levelText">1</span> из 150</span>
+      <span class="pct" id="progressText">0 / 10</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="click-area">
+    <button class="click-btn" id="clickBtn">
+      <span class="plus">+<span id="clickPower">1</span></span>
+      <span class="sub" id="clickSub">Клик</span>
+    </button>
+  </div>
+
+  <div class="upgrade-row">
+    <div class="upgrade">
+      <div class="upgrade-info">
+        <div class="row"><span>Сила клика</span><b id="powerLabel">1</b></div>
+        <div class="row"><span>Стоимость</span><b class="cost" id="costLabel">5</b></div>
+      </div>
+      <button id="upgradeBtn">Улучшить</button>
+    </div>
+
+    <div class="streak" id="streakBox" title="Кликов подряд без перерыва">
+      <div class="s-label">Кликов подряд</div>
+      <div class="s-value" id="streakVal">0</div>
+      <div class="s-meta">
+        <span>рекорд <b id="streakBest">0</b></span>
+        <span>мн. <span class="mult" id="streakMult">x1</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn" id="btnAllLevels">
+      <span class="ico">📋</span>
+      Все уровни
+    </button>
+    <button class="tab-btn" id="btnMango">
+      <span class="ico">🥭</span>
+      Манго Клик
+    </button>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-brand">Clickero Bespolezno</div>
+    <div class="footer-sub">сочный кликер · mango dark</div>
+  </footer>
+
+  <div class="modal-overlay" id="allLevelsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Все уровни</h2>
+        <button class="close" id="closeAllLevels" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-summary" id="allLevelsSummary"></div>
+      <div class="levels-grid" id="allLevelsGrid"></div>
+    </div>
+  </div>
+
+  <div class="mango-overlay" id="mangoModal">
+    <div class="mango-panel" id="mangoPanel">
+      <div class="particles-bg" id="particlesBg"></div>
+
+      <div class="mango-head">
+        <h2>Манго Клик</h2>
+        <button class="close" id="closeMango" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="mango-body">
+        <div class="vibe-pill">
+          <span class="v-ico">✨</span>
+          <span class="v-val" id="vibeVal">0</span>
+          <span style="font-size:.7rem;color:var(--text-muted);font-weight:700;">MANGO VIBE</span>
+        </div>
+
+        <div class="mango-orb" id="mangoOrb" title="Кликай манго!"></div>
+
+        <p class="mango-hint">
+          Кликай по манго, чтобы получать <b>MangoVibe</b>.<br>
+          Каждые <b>50</b> — случайный цвет главной кнопки.
+        </p>
+
+        <button class="buy-color-btn" id="buyColorBtn" disabled>
+          Сменить цвет кнопки <span class="price-tag">(50 ✨)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const MAX_LEVEL = 150;
+  const VISIBLE_RANGE = 3;
+  const VIBE_PER_CLICK = 1;
+  const COLOR_COST = 50;
+  const STREAK_TIMEOUT = 600;
+
+  // Стандарт локального сохранения H27
+  const SAVE_STANDARD = 'H27';
+  const SAVE_KEY = 'clickero_bespolezno_H27_level';   // хранит только уровень
+  const CONSENT_KEY = 'clickero_bespolezno_H27_consent';
+
+  const state = {
+    level: 1,
+    clicks: 0,
+    clickPower: 1,
+    upgradeCost: 5,
+    coins: 0,
+    combo: 0,
+    comboMult: 1,
+    comboBest: 0,
+    lastClickTime: 0,
+    vibe: 0,
+  };
+
+  let saveEnabled = false;
+  let consentChosen = false;
+
+  function clicksNeeded(level) {
+    return Math.round(8 + level * level * 0.45);
+  }
+  function effectivePower() {
+    return Math.round(state.clickPower * state.comboMult * 10) / 10;
+  }
+
+  const els = {
+    consentOverlay: document.getElementById('consentOverlay'),
+    consentYes:     document.getElementById('consentYes'),
+    consentNo:      document.getElementById('consentNo'),
+
+    levelsWrap:  document.getElementById('levelsWrap'),
+    levelsTrack: document.getElementById('levelsTrack'),
+    levelText:   document.getElementById('levelText'),
+    progressText:document.getElementById('progressText'),
+    progressFill:document.getElementById('progressFill'),
+    clickBtn:    document.getElementById('clickBtn'),
+    clickPower:  document.getElementById('clickPower'),
+    clickSub:    document.getElementById('clickSub'),
+    powerLabel:  document.getElementById('powerLabel'),
+    costLabel:   document.getElementById('costLabel'),
+    upgradeBtn:  document.getElementById('upgradeBtn'),
+    coinsVal:    document.getElementById('coinsVal'),
+    streakBox:   document.getElementById('streakBox'),
+    streakVal:   document.getElementById('streakVal'),
+    streakBest:  document.getElementById('streakBest'),
+    streakMult:  document.getElementById('streakMult'),
+    btnAllLevels:document.getElementById('btnAllLevels'),
+    btnMango:    document.getElementById('btnMango'),
+    allLevelsModal: document.getElementById('allLevelsModal'),
+    closeAllLevels: document.getElementById('closeAllLevels'),
+    allLevelsGrid:  document.getElementById('allLevelsGrid'),
+    allLevelsSummary: document.getElementById('allLevelsSummary'),
+    mangoModal:  document.getElementById('mangoModal'),
+    mangoPanel:  document.getElementById('mangoPanel'),
+    closeMango:  document.getElementById('closeMango'),
+    mangoOrb:    document.getElementById('mangoOrb'),
+    vibeVal:     document.getElementById('vibeVal'),
+    buyColorBtn: document.getElementById('buyColorBtn'),
+    particlesBg: document.getElementById('particlesBg'),
+  };
+
+  // ─── Сохранение (H27) — только уровень ───
+  function saveLevelOnly() {
+    if (!saveEnabled) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        standard: SAVE_STANDARD,
+        level: state.level,
+      }));
+    } catch (e) { /* localStorage недоступен — тихо игнорируем */ }
+  }
+
+  function loadSavedLevel() {
+    if (!saveEnabled) return;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data && data.standard === SAVE_STANDARD && Number.isFinite(data.level)) {
+        state.level = Math.min(MAX_LEVEL, Math.max(1, data.level));
+        state.clicks = 0;
+      }
+    } catch (e) { /* битые данные — игнорируем */ }
+  }
+
+  function clearSavedLevel() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  }
+
+  // Автосохранение уровня
+  let saveInterval = null;
+  function startAutoSave() {
+    if (!saveEnabled) return;
+    if (saveInterval) clearInterval(saveInterval);
+    saveInterval = setInterval(saveLevelOnly, 5000);
+  }
+  window.addEventListener('beforeunload', () => {
+    if (saveEnabled) saveLevelOnly();
+  });
+
+  // ─── Согласие ───
+  function showConsent() { els.consentOverlay.classList.remove('hidden'); }
+  function hideConsent() { els.consentOverlay.classList.add('hidden'); }
+
+  function initConsent() {
+    let stored = null;
+    try { stored = localStorage.getItem(CONSENT_KEY); } catch (e) { stored = null; }
+
+    if (stored === 'yes') {
+      saveEnabled = true;
+      consentChosen = true;
+      hideConsent();
+      loadSavedLevel();
+      startAutoSave();
+      updateUI();
+      return;
+    }
+    if (stored === 'no') {
+      saveEnabled = false;
+      consentChosen = true;
+      hideConsent();
+      updateUI();
+      return;
+    }
+    consentChosen = false;
+    showConsent();
+    updateUI();
+  }
+
+  els.consentYes.addEventListener('click', () => {
+    saveEnabled = true;
+    consentChosen = true;
+    try { localStorage.setItem(CONSENT_KEY, 'yes'); } catch (e) {}
+    hideConsent();
+    loadSavedLevel();
+    startAutoSave();
+    saveLevelOnly();
+    updateUI();
+  });
+
+  els.consentNo.addEventListener('click', () => {
+    saveEnabled = false;
+    consentChosen = true;
+    try { localStorage.setItem(CONSENT_KEY, 'no'); } catch (e) {}
+    clearSavedLevel();
+    hideConsent();
+    updateUI();
+  });
+
+  // ─── Тултип уровня ───
+  const tip = document.createElement('div');
+  tip.className = 'level-tip';
+  document.body.appendChild(tip);
+  let tipTimer = null;
+
+  function showTipFor(levelEl, levelNum) {
+    if (!consentChosen) return;
+    const need = clicksNeeded(levelNum);
+    const power = effectivePower();
+    const isDone = levelNum < state.level;
+    const isCurrent = levelNum === state.level;
+    if (isDone) return;
+
+    let title, rows;
+    if (isCurrent) {
+      const remain = Math.max(0, need - state.clicks);
+      title = `Уровень ${levelNum} · текущий`;
+      rows = `
+        <div class="tip-row"><span>Осталось очков</span><b>${remain.toFixed(0)}</b></div>
+        <div class="tip-row"><span>Кликов ещё</span><b class="accent">${Math.ceil(remain / power)}</b></div>
+      `;
+    } else {
+      title = `Уровень ${levelNum}`;
+      rows = `
+        <div class="tip-row"><span>Всего очков</span><b>${need}</b></div>
+        <div class="tip-row"><span>Кликов нужно</span><b class="accent">${Math.ceil(need / power)}</b></div>
+      `;
+    }
+
+    tip.innerHTML = `<div class="tip-title">${title}</div>${rows}`;
+    tip.classList.add('visible');
+    const r = levelEl.getBoundingClientRect();
+    tip.style.left = (r.left + r.width / 2) + 'px';
+    tip.style.top  = (r.top) + 'px';
+    tip.style.transform = 'translate(-50%, -100%) scale(1)';
+    clearTimeout(tipTimer);
+  }
+  function hideTip() {
+    tip.classList.remove('visible');
+    tipTimer = setTimeout(() => { tip.style.left = '-9999px'; }, 200);
+  }
+
+  // ─── Лента уровней ───
+  function renderLevels() {
+    const start = Math.max(1, state.level - VISIBLE_RANGE);
+    const end   = Math.min(MAX_LEVEL, state.level + VISIBLE_RANGE);
+
+    const frag = document.createDocumentFragment();
+    for (let i = start; i <= end; i++) {
+      const el = document.createElement('div');
+      el.className = 'level';
+      el.textContent = i;
+      if (i < state.level) el.classList.add('done');
+      else if (i === state.level) el.classList.add('current');
+      if (Math.abs(i - state.level) > 2) el.classList.add('far');
+      el.addEventListener('click', (e) => { e.stopPropagation(); showTipFor(el, i); });
+      el.addEventListener('mouseenter', () => showTipFor(el, i));
+      el.addEventListener('mouseleave', hideTip);
+      frag.appendChild(el);
+    }
+    els.levelsTrack.replaceChildren(frag);
+
+    requestAnimationFrame(() => {
+      const current = els.levelsTrack.querySelector('.current');
+      if (!current) return;
+      const wrapW  = els.levelsWrap.clientWidth;
+      const trackW = els.levelsTrack.scrollWidth;
+      const elCenter = current.offsetLeft + current.offsetWidth / 2;
+      let shift = elCenter - wrapW / 2;
+      const maxShift = Math.max(0, trackW - wrapW);
+      shift = Math.max(0, Math.min(shift, maxShift));
+      els.levelsTrack.style.transform = `translateX(${-shift}px)`;
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.level')) hideTip();
+  });
+  window.addEventListener('scroll', hideTip, { passive: true });
+  window.addEventListener('resize', () => { hideTip(); renderLevels(); });
+
+  // ─── UI ───
+  function updateUI() {
+    const need = clicksNeeded(state.level);
+    const cur = Math.min(state.clicks, need);
+    const pct = Math.round(cur / need * 100);
+
+    els.levelText.textContent = state.level;
+    els.progressText.textContent = `${cur.toFixed(0)} / ${need}`;
+    els.progressFill.style.width = pct + '%';
+
+    const eff = effectivePower();
+    els.clickPower.textContent = eff;
+    els.powerLabel.textContent = state.clickPower;
+    els.costLabel.textContent = state.upgradeCost;
+    els.coinsVal.textContent = state.coins;
+    els.upgradeBtn.disabled = state.coins < state.upgradeCost || !consentChosen;
+
+    els.clickSub.textContent = state.comboMult > 1 ? `x${state.comboMult}` : 'Клик';
+
+    els.streakVal.textContent = state.combo;
+    els.streakBest.textContent = state.comboBest;
+    els.streakMult.textContent = 'x' + state.comboMult;
+    els.streakMult.classList.toggle('boosted', state.comboMult > 1);
+    els.streakBox.classList.toggle('active', state.combo > 0 && Date.now() - state.lastClickTime < STREAK_TIMEOUT);
+
+    els.vibeVal.textContent = state.vibe;
+    els.buyColorBtn.disabled = state.vibe < COLOR_COST || !consentChosen;
+
+    renderLevels();
+  }
+
+  // ─── Всплывающий +N ───
+  function spawnFloat(x, y, amount, color) {
+    const el = document.createElement('div');
+    el.className = 'float';
+    el.textContent = '+' + amount;
+    if (color) el.style.color = color;
+    const area = els.clickBtn.parentElement.getBoundingClientRect();
+    el.style.left = (x - area.left) + 'px';
+    el.style.top  = (y - area.top) + 'px';
+    els.clickBtn.parentElement.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  // ─── Счётчик серии ───
+  let streakTimer = null;
+
+  function bumpStreakDisplay() {
+    els.streakVal.classList.add('bump');
+    clearTimeout(bumpStreakDisplay._t);
+    bumpStreakDisplay._t = setTimeout(() => els.streakVal.classList.remove('bump'), 150);
+  }
+
+  function updateCombo() {
+    const now = Date.now();
+    if (now - state.lastClickTime < STREAK_TIMEOUT) state.combo++;
+    else state.combo = 1;
+    state.lastClickTime = now;
+    if (state.combo > state.comboBest) state.comboBest = state.combo;
+    state.comboMult = Math.min(5, 1 + Math.floor(state.combo / 10));
+
+    bumpStreakDisplay();
+    restartStreakTimer();
+  }
+
+  function restartStreakTimer() {
+    clearTimeout(streakTimer);
+    els.streakBox.classList.add('active');
+    streakTimer = setTimeout(() => {
+      if (state.combo > 0) {
+        state.combo = 0;
+        state.comboMult = 1;
+        els.streakBox.classList.remove('active');
+        els.streakBox.classList.add('broke');
+        setTimeout(() => els.streakBox.classList.remove('broke'), 500);
+        updateUI();
+      }
+    }, STREAK_TIMEOUT);
+  }
+
+  function doClick(x, y) {
+    if (!consentChosen) return;
+    if (state.level > MAX_LEVEL) return;
+    const need = clicksNeeded(state.level);
+    const power = effectivePower();
+
+    updateCombo();
+    state.clicks += power;
+    state.coins += 1 + Math.floor(state.combo / 20);
+
+    if (x !== undefined && y !== undefined) spawnFloat(x, y, +power.toFixed(1));
+
+    if (state.clicks >= need) {
+      if (state.level < MAX_LEVEL) {
+        state.level++;
+        state.clicks = 0;
+        saveLevelOnly(); // H27: сохраняем именно достигнутый уровень
+      } else {
+        state.clicks = need;
+        updateUI();
+        setTimeout(() => {
+          alert('🏆 Поздравляем! Все 150 уровней пройдены!');
+          resetGame();
+        }, 120);
+        return;
+      }
+    }
+    updateUI();
+  }
+
+  els.clickBtn.addEventListener('click', (e) => doClick(e.clientX, e.clientY));
+
+  // ─── Прокачка ───
+  els.upgradeBtn.addEventListener('click', () => {
+    if (!consentChosen) return;
+    if (state.coins < state.upgradeCost) return;
+    state.coins -= state.upgradeCost;
+    state.clickPower++;
+    state.upgradeCost = Math.ceil(state.upgradeCost * 1.65);
+    updateUI();
+  });
+
+  // ─── Модалка «Все уровни» ───
+  function openAllLevels() {
+    if (!consentChosen) return;
+    const eff = effectivePower();
+    const curNeed = clicksNeeded(state.level);
+    const curRemain = Math.max(0, curNeed - state.clicks);
+
+    els.allLevelsSummary.innerHTML = `
+      <span>Текущий уровень: <b>${state.level}</b></span>
+      <span>Сила клика: <b>${eff}</b></span>
+      <span>До конца уровня: <b>${Math.ceil(curRemain / eff)}</b> кликов</span>
+      <span>Пройдено: <b>${state.level - 1}</b> / ${MAX_LEVEL}</span>
+    `;
+
+    let html = '';
+    for (let i = 1; i <= MAX_LEVEL; i++) {
+      const need = clicksNeeded(i);
+      const clicksToPass = Math.ceil(need / eff);
+      const cls = i < state.level ? 'done' : (i === state.level ? 'current' : '');
+      html += `
+        <div class="lg-card ${cls}">
+          <div class="lg-num">Ур. ${i}</div>
+          <div class="lg-row"><span>Очков</span><b>${need}</b></div>
+          <div class="lg-row"><span>Кликов</span><b class="acc">${clicksToPass}</b></div>
+        </div>
+      `;
+    }
+    els.allLevelsGrid.innerHTML = html;
+    els.allLevelsModal.classList.add('open');
+    hideTip();
+  }
+  els.btnAllLevels.addEventListener('click', openAllLevels);
+  els.closeAllLevels.addEventListener('click', () => els.allLevelsModal.classList.remove('open'));
+  els.allLevelsModal.addEventListener('click', (e) => {
+    if (e.target === els.allLevelsModal) els.allLevelsModal.classList.remove('open');
+  });
+
+  // ─── Частицы во вкладке Манго ───
+  let particleTimer = null;
+  let particlesActive = false;
+
+  function spawnBgParticle() {
+    if (!particlesActive) return;
+    const p = document.createElement('div');
+    p.className = 'particle';
+
+    const panelRect = els.mangoPanel.getBoundingClientRect();
+    const size = 2 + Math.random() * 5;
+    const colors = ['#ffd93d', '#ffb020', '#ff8c1a', '#ff6b4a', '#ff4d6d', '#fff0b8'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.background = color;
+    p.style.boxShadow = `0 0 ${size * 3}px ${color}`;
+    p.style.left = Math.random() * 100 + '%';
+    p.style.top = (100 + Math.random() * 20) + '%';
+
+    const drift = (Math.random() - 0.5) * 120;
+    const duration = 3000 + Math.random() * 4000;
+    const delay = Math.random() * 300;
+
+    p.style.transition = `transform ${duration}ms linear ${delay}ms, opacity ${duration}ms linear ${delay}ms`;
+    p.style.opacity = '0.9';
+
+    els.particlesBg.appendChild(p);
+
+    requestAnimationFrame(() => {
+      p.style.transform = `translate(${drift}px, -${panelRect.height + 60}px) scale(${0.4 + Math.random() * 0.8})`;
+      p.style.opacity = '0';
+    });
+
+    setTimeout(() => p.remove(), duration + delay + 100);
+  }
+
+  function startParticles() {
+    particlesActive = true;
+    clearInterval(particleTimer);
+    particleTimer = setInterval(spawnBgParticle, 120);
+    for (let i = 0; i < 12; i++) {
+      setTimeout(spawnBgParticle, i * 60);
+    }
+  }
+
+  function stopParticles() {
+    particlesActive = false;
+    clearInterval(particleTimer);
+    particleTimer = null;
+    setTimeout(() => {
+      if (!particlesActive) els.particlesBg.innerHTML = '';
+    }, 5000);
+  }
+
+  function burstParticles(clientX, clientY, count = 14) {
+    const panelRect = els.mangoPanel.getBoundingClientRect();
+    const originX = clientX - panelRect.left;
+    const originY = clientY - panelRect.top;
+
+    const colors = ['#ffd93d', '#ffb020', '#ff8c1a', '#ff6b4a', '#ff4d6d', '#fff0b8'];
+
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 40 + Math.random() * 110;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist;
+      const size = 3 + Math.random() * 6;
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const dur = 500 + Math.random() * 500;
+
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.background = color;
+      p.style.boxShadow = `0 0 ${size * 3}px ${color}`;
+      p.style.left = originX + 'px';
+      p.style.top = originY + 'px';
+      p.style.opacity = '1';
+      p.style.transition = `transform ${dur}ms cubic-bezier(.16,1,.3,1), opacity ${dur}ms ease-out`;
+
+      els.particlesBg.appendChild(p);
+
+      requestAnimationFrame(() => {
+        p.style.transform = `translate(${dx}px, ${dy}px) scale(${0.3 + Math.random() * 0.7})`;
+        p.style.opacity = '0';
+      });
+
+      setTimeout(() => p.remove(), dur + 50);
+    }
+  }
+
+  // ─── Модалка «Манго Клик» ───
+  els.btnMango.addEventListener('click', () => {
+    if (!consentChosen) return;
+    els.mangoModal.classList.add('open');
+    startParticles();
+    hideTip();
+  });
+  els.closeMango.addEventListener('click', closeMango);
+  els.mangoModal.addEventListener('click', (e) => {
+    if (e.target === els.mangoModal) closeMango();
+  });
+  function closeMango() {
+    els.mangoModal.classList.remove('open');
+    stopParticles();
+  }
+
+  els.mangoOrb.addEventListener('click', (e) => {
+    if (!consentChosen) return;
+    state.vibe += VIBE_PER_CLICK;
+
+    const float = document.createElement('div');
+    float.className = 'float';
+    float.textContent = '+' + VIBE_PER_CLICK;
+    float.style.color = 'var(--mango-yellow)';
+    float.style.left = (e.clientX) + 'px';
+    float.style.top  = (e.clientY) + 'px';
+    float.style.position = 'fixed';
+    float.style.zIndex = 400;
+    document.body.appendChild(float);
+    setTimeout(() => float.remove(), 800);
+
+    els.mangoOrb.animate(
+      [{ transform: 'scale(.94)' }, { transform: 'scale(1)' }],
+      { duration: 160, easing: 'ease-out' }
+    );
+
+    burstParticles(e.clientX, e.clientY, 16);
+
+    updateUI();
+  });
+
+  els.buyColorBtn.addEventListener('click', () => {
+    if (!consentChosen) return;
+    if (state.vibe < COLOR_COST) return;
+    state.vibe -= COLOR_COST;
+    randomizeMainButtonColor();
+    updateUI();
+
+    els.clickBtn.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
+      { duration: 420, easing: 'ease-out' }
+    );
+  });
+
+  function randomizeMainButtonColor() {
+    const baseHue = Math.floor(Math.random() * 360);
+    const hues = [
+      baseHue,
+      (baseHue + 25) % 360,
+      (baseHue + 55) % 360,
+      (baseHue + 85) % 360,
+    ];
+    const shadowHue = (baseHue + 20) % 360;
+    const toHsl = (h, s, l) => `hsl(${h}, ${s}%, ${l}%)`;
+    document.documentElement.style.setProperty('--btn-a', toHsl(hues[0], 95, 62));
+    document.documentElement.style.setProperty('--btn-b', toHsl(hues[1], 90, 55));
+    document.documentElement.style.setProperty('--btn-c', toHsl(hues[2], 85, 52));
+    document.documentElement.style.setProperty('--btn-d', toHsl(hues[3], 80, 48));
+    document.documentElement.style.setProperty('--btn-shadow', toHsl(shadowHue, 60, 25));
+  }
+
+  function resetGame() {
+    state.level = 1;
+    state.clicks = 0;
+    state.clickPower = 1;
+    state.upgradeCost = 5;
+    state.coins = 0;
+    state.combo = 0;
+    state.comboMult = 1;
+    state.comboBest = 0;
+    state.vibe = 0;
+    clearTimeout(streakTimer);
+    els.streakBox.classList.remove('active');
+    clearSavedLevel();
+    updateUI();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      els.allLevelsModal.classList.remove('open');
+      if (els.mangoModal.classList.contains('open')) closeMango();
+    }
+  });
+
+  initConsent();
+</script>
+</body>
+</html>
